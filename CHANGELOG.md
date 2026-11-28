@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.5] - 2026-11-28
+### Added
+- **Group Map Elements (`Group Map Elements (Move as 1 Unit)`)**: Added an option in `/omm` Options UI and `/omm group` to link the Map Frame, Title Bar, Clock, Coordinates, and Button Collector together. Dragging any element moves the entire minimap unit together while preserving relative layout offsets.
+- **Blizzard Center-Aligned Grid & Snap (`Show Alignment Grid`, `Snap Frames to Grid`)**: Added grid overlay and snap-to-grid options in `/omm` Options UI (plus `/omm grid` and `/omm snap`). Uses Blizzard's Edit Mode grid spacing (`EditModeManagerFrame.Grid:GetGridSpacing()`, defaulting to 20px) and radiates lines outward from `UIParent` `CENTER` `(0, 0)` so screen center and grid alignment match Blizzard's default grid without tainting `EditModeManagerFrame`.
+
 ## [0.5.4] - 2026-11-17
 ### Fixed
 - **Anonymous Button Icon Nil Name Concatenation**: Fixed `attempt to concatenate a nil value` error on line 813 during `Update()` by validating that `btn:GetName()` is a non-empty string before querying `_G[btnName .. "Icon"]`, preventing errors when anonymous buttons (such as test buttons or unnamed third-party buttons) are laid out.

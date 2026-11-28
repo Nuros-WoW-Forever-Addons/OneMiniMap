@@ -292,7 +292,14 @@ function BC:CreateFrame()
     local isMoving = false
     local function StartMoving()
         if not OneMiniMapDB or not OneMiniMapDB.locked then
+            if OneMiniMapDB and OneMiniMapDB.groupElements and OneMiniMap.StartGroupMoving then
+                isMoving = true
+                OneMiniMap:StartGroupMoving()
+                return
+            end
             isMoving = true
+            OneMiniMap.isDraggingAny = true
+            if OneMiniMap.UpdateGridOverlay then OneMiniMap:UpdateGridOverlay() end
             BC:ShowDragPreview()
             frame:StartMoving()
         end
@@ -300,9 +307,18 @@ function BC:CreateFrame()
     local function StopMoving()
         if not isMoving then return end
         isMoving = false
+        if OneMiniMapDB and OneMiniMapDB.groupElements and OneMiniMap.StopGroupMoving then
+            OneMiniMap:StopGroupMoving()
+            return
+        end
         frame:StopMovingOrSizing()
+        OneMiniMap.isDraggingAny = false
         if OneMiniMapDB then
             local growLeft = (OneMiniMapDB.growLeft ~= false)
+            local defPoint = growLeft and "TOPRIGHT" or "TOPLEFT"
+            if OneMiniMap.SnapFrameToGrid then
+                OneMiniMap:SnapFrameToGrid(frame, defPoint)
+            end
             local t = frame:GetTop() or 0
             local uTop = UIParent:GetTop() or 0
             local point, relPoint, xOfs, yOfs
@@ -331,6 +347,7 @@ function BC:CreateFrame()
             frame:SetPoint(point, UIParent, relPoint, OneMiniMapDB.buttonCollectorPosition.x, OneMiniMapDB.buttonCollectorPosition.y)
         end
         BC:HideDragPreview()
+        if OneMiniMap.UpdateGridOverlay then OneMiniMap:UpdateGridOverlay() end
     end
 
     -- Dedicated Drag Header / Grip Handle (14px high)
@@ -846,6 +863,18 @@ function BC:RestorePosition()
     local defPoint = growLeft and "TOPRIGHT" or "TOPLEFT"
 
     self.frame:ClearAllPoints()
+    if OneMiniMapDB and OneMiniMapDB.groupElements and OneMiniMap.mapFrame then
+        if OneMiniMapDB.collectorGroupOffset then
+            local ofs = OneMiniMapDB.collectorGroupOffset
+            self.frame:SetPoint(defPoint, OneMiniMap.mapFrame, "TOPLEFT", ofs.x or 0, ofs.y or 0)
+        elseif growLeft then
+            self.frame:SetPoint("TOPRIGHT", OneMiniMap.mapFrame, "TOPLEFT", -4, 0)
+        else
+            self.frame:SetPoint("TOPLEFT", OneMiniMap.mapFrame, "TOPRIGHT", 4, 0)
+        end
+        return
+    end
+
     if OneMiniMapDB and OneMiniMapDB.buttonCollectorPosition then
         local pos = OneMiniMapDB.buttonCollectorPosition
         -- Discard / reset any legacy bottom-anchored coordinates so the button collector cleanly docks at the top

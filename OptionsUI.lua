@@ -103,7 +103,7 @@ function OptionsUI:CreateStandaloneWindow()
     if standaloneWindow then return standaloneWindow end
 
     local frame = CreateFrame("Frame", "OneMiniMapOptionsFrame", UIParent, backdropTemplate)
-    frame:SetSize(360, 548)
+    frame:SetSize(360, 636)
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
@@ -297,6 +297,44 @@ function OptionsUI:CreateStandaloneWindow()
             OneMiniMap:Print("|cff00ccffOneMiniMap|r: Addon messages routed to " .. dest .. ".")
         end)
     cbChatTab:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, yOfs)
+    yOfs = yOfs - spacing
+
+    -- 11. Group Map Elements
+    local cbGroup = CreateCheckbox(frame, "Group Map Elements (Move as 1 Unit)", 
+        function() return OneMiniMapDB and OneMiniMapDB.groupElements end,
+        function(val)
+            if OneMiniMap.SetGroupElements then
+                OneMiniMap:SetGroupElements(val)
+            else
+                OneMiniMapDB.groupElements = val
+            end
+            local st = val and "|cff20ff20GROUPED|r" or "|cffffaa00UNGROUPED|r"
+            OneMiniMap:Print("|cff00ccffOneMiniMap|r: Map elements " .. st .. ".")
+        end)
+    cbGroup:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, yOfs)
+    yOfs = yOfs - spacing
+
+    -- 12. Show Alignment Grid (Blizzard Center Grid)
+    local cbShowGrid = CreateCheckbox(frame, "Show Alignment Grid (Blizzard Center)", 
+        function() return OneMiniMapDB and OneMiniMapDB.showGrid end,
+        function(val)
+            OneMiniMapDB.showGrid = val
+            if OneMiniMap.UpdateGridOverlay then
+                OneMiniMap:UpdateGridOverlay()
+            end
+        end)
+    cbShowGrid:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, yOfs)
+    yOfs = yOfs - spacing
+
+    -- 13. Snap Frames to Grid
+    local cbSnapGrid = CreateCheckbox(frame, "Snap Frames to Grid", 
+        function() return OneMiniMapDB and OneMiniMapDB.snapToGrid end,
+        function(val)
+            OneMiniMapDB.snapToGrid = val
+            local st = val and "|cff20ff20ON|r" or "|cffff2020OFF|r"
+            OneMiniMap:Print("|cff00ccffOneMiniMap|r: Snap to grid " .. st .. ".")
+        end)
+    cbSnapGrid:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, yOfs)
     yOfs = yOfs - 38
 
     -- Minimap Scale Slider
@@ -317,6 +355,10 @@ function OptionsUI:CreateStandaloneWindow()
         OneMiniMapDB.clockPosition = nil
         OneMiniMapDB.coordPosition = nil
         OneMiniMapDB.buttonCollectorPosition = nil
+        OneMiniMapDB.titleGroupOffset = nil
+        OneMiniMapDB.clockGroupOffset = nil
+        OneMiniMapDB.coordGroupOffset = nil
+        OneMiniMapDB.collectorGroupOffset = nil
         OneMiniMapDB.optionsPosition = nil
         OneMiniMap:RestorePositions()
         if OneMiniMap.ButtonCollector and OneMiniMap.ButtonCollector.Update then
@@ -350,6 +392,17 @@ function OptionsUI:CreateStandaloneWindow()
     if table and table.insert and UISpecialFrames then
         table.insert(UISpecialFrames, "OneMiniMapOptionsFrame")
     end
+
+    frame:HookScript("OnShow", function()
+        if OneMiniMap.UpdateGridOverlay then
+            OneMiniMap:UpdateGridOverlay()
+        end
+    end)
+    frame:HookScript("OnHide", function()
+        if OneMiniMap.UpdateGridOverlay then
+            OneMiniMap:UpdateGridOverlay()
+        end
+    end)
 
     standaloneWindow = frame
     self:RestorePosition()

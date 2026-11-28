@@ -7,7 +7,7 @@
 ## 🎯 Overview & Scope
 
 - **Addon Name**: OneMiniMap
-- **Current Version**: 0.5.4
+- **Current Version**: 0.5.5
 - **Suite**: Part of the **OneSuite** family
 - **GitHub Repository**:
   - Exists: TRUE
@@ -67,6 +67,10 @@ When picking up development on this addon:
 ---
 
 ## ✅ Recent Completed Work (Latest Spins)
+
+### Spin 0.5.5
+- **Group Map Elements (`OneMiniMapDB.groupElements`)**: Added option in `/omm` Options UI (and `/omm group`) to bind the Title bar, Clock, Coordinates, and Button Collector to the Minimap frame so clicking/dragging any element moves the entire cluster as 1 unit. Preserves relative offsets when toggling grouping on or off.
+- **Blizzard Center-Aligned Grid & Snap (`showGrid`, `snapToGrid`)**: Added "Show Alignment Grid (Blizzard Center)" and "Snap Frames to Grid" options (plus `/omm grid` and `/omm snap`). Reads `EditModeManagerFrame.Grid:GetGridSpacing()` when available and draws grid lines radiating outward from `UIParent` `CENTER` `(0, 0)` so screen center and grid intersections match Blizzard's Edit Mode grid without tainting `EditModeManagerFrame`.
 
 ### Spin 0.5.4
 - **Fix Anonymous Button Nil Name Concatenation**: Resolved `ButtonCollector.lua:813: attempt to concatenate a nil value` by nil-guarding `(btn.GetName and btn:GetName())` before attempting global icon lookup `_G[btnName .. "Icon"]`. Safely handles anonymous buttons (like test mode buttons and third-party unnamed frames).
