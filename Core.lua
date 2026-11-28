@@ -13,7 +13,7 @@ _G.OneMiniMap = _G.OneMiniMap or addonTable
 local OneMiniMap = _G.OneMiniMap
 
 OneMiniMap.name = addonName or "OneMiniMap"
-OneMiniMap.version = "0.5.6"
+OneMiniMap.version = "0.5.7"
 OneMiniMap.isInitialized = false
 
 -- Default Database Configuration
@@ -932,8 +932,6 @@ end
 function OneMiniMap:IsGridContextActive()
     local optWin = _G["OneMiniMapOptionsFrame"]
     if optWin and optWin:IsVisible() then return true end
-    local blizzOpt = _G["OneMiniMapBlizzardOptions"]
-    if blizzOpt and blizzOpt:IsVisible() then return true end
     return false
 end
 

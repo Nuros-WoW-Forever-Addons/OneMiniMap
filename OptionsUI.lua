@@ -417,6 +417,7 @@ function OptionsUI:RegisterBlizzardPanel()
 
     local panel = CreateFrame("Frame", "OneMiniMapBlizzardOptions", UIParent)
     panel.name = "OneMiniMap"
+    panel:Hide()
 
     local icon = panel:CreateTexture(nil, "ARTWORK")
     icon:SetSize(28, 28)

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.7] - 2026-11-28
+### Fixed
+- **Grid Remaining Visible After Closing Options**: Fixed `OneMiniMapBlizzardOptions` being created on `UIParent` without `:Hide()`, which caused `IsGridContextActive()` to stay true after closing `OneMiniMapOptionsFrame`.
+
 ## [0.5.6] - 2026-11-28
 ### Changed
 - **Grid Visibility Scoped to Options Window**: `Show Alignment Grid` now appears only while the Options window is open and disappears when closed, while `Snap Frames to Grid` remains active at all times when dragging elements (matching `MovableFrames`).

@@ -7,7 +7,7 @@
 ## 🎯 Overview & Scope
 
 - **Addon Name**: OneMiniMap
-- **Current Version**: 0.5.6
+- **Current Version**: 0.5.7
 - **Suite**: Part of the **OneSuite** family
 - **GitHub Repository**:
   - Exists: TRUE
@@ -67,6 +67,9 @@ When picking up development on this addon:
 ---
 
 ## ✅ Recent Completed Work (Latest Spins)
+
+### Spin 0.5.7
+- **Fixed Grid Staying Visible When Options Closed**: `OneMiniMapBlizzardOptions` was created parented to `UIParent` without calling `:Hide()`, leaving it permanently `IsVisible() == true`. Added `panel:Hide()` on creation and scoped `IsGridContextActive()` strictly to `OneMiniMapOptionsFrame:IsVisible()`.
 
 ### Spin 0.5.6
 - **Grid Visibility Scoped to Options Window**: Updated `IsGridContextActive()` so the alignment grid only displays when the Options window (`OneMiniMapOptionsFrame` or `OneMiniMapBlizzardOptions`) is open and hides automatically when closed, while keeping **Snap to Grid** active at all times during dragging (matching `MovableFrames`).
