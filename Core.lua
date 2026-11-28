@@ -13,7 +13,7 @@ _G.OneMiniMap = _G.OneMiniMap or addonTable
 local OneMiniMap = _G.OneMiniMap
 
 OneMiniMap.name = addonName or "OneMiniMap"
-OneMiniMap.version = "0.5.5"
+OneMiniMap.version = "0.5.6"
 OneMiniMap.isInitialized = false
 
 -- Default Database Configuration
@@ -930,11 +930,10 @@ function OneMiniMap:GetGridSpacing()
 end
 
 function OneMiniMap:IsGridContextActive()
-    if self.isDraggingAny then return true end
     local optWin = _G["OneMiniMapOptionsFrame"]
-    if optWin and optWin:IsShown() then return true end
+    if optWin and optWin:IsVisible() then return true end
     local blizzOpt = _G["OneMiniMapBlizzardOptions"]
-    if blizzOpt and blizzOpt:IsShown() then return true end
+    if blizzOpt and blizzOpt:IsVisible() then return true end
     return false
 end
 

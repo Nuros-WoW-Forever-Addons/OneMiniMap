@@ -7,7 +7,7 @@
 ## 🎯 Overview & Scope
 
 - **Addon Name**: OneMiniMap
-- **Current Version**: 0.5.5
+- **Current Version**: 0.5.6
 - **Suite**: Part of the **OneSuite** family
 - **GitHub Repository**:
   - Exists: TRUE
@@ -67,6 +67,9 @@ When picking up development on this addon:
 ---
 
 ## ✅ Recent Completed Work (Latest Spins)
+
+### Spin 0.5.6
+- **Grid Visibility Scoped to Options Window**: Updated `IsGridContextActive()` so the alignment grid only displays when the Options window (`OneMiniMapOptionsFrame` or `OneMiniMapBlizzardOptions`) is open and hides automatically when closed, while keeping **Snap to Grid** active at all times during dragging (matching `MovableFrames`).
 
 ### Spin 0.5.5
 - **Group Map Elements (`OneMiniMapDB.groupElements`)**: Added option in `/omm` Options UI (and `/omm group`) to bind the Title bar, Clock, Coordinates, and Button Collector to the Minimap frame so clicking/dragging any element moves the entire cluster as 1 unit. Preserves relative offsets when toggling grouping on or off.

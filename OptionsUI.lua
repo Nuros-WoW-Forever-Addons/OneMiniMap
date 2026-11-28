@@ -449,6 +449,17 @@ function OptionsUI:RegisterBlizzardPanel()
         Settings.RegisterAddOnCategory(cat)
     end
 
+    panel:HookScript("OnShow", function()
+        if OneMiniMap.UpdateGridOverlay then
+            OneMiniMap:UpdateGridOverlay()
+        end
+    end)
+    panel:HookScript("OnHide", function()
+        if OneMiniMap.UpdateGridOverlay then
+            OneMiniMap:UpdateGridOverlay()
+        end
+    end)
+
     blizzardOptionsPanel = panel
 end
 

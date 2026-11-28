@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.6] - 2026-11-28
+### Changed
+- **Grid Visibility Scoped to Options Window**: `Show Alignment Grid` now appears only while the Options window is open and disappears when closed, while `Snap Frames to Grid` remains active at all times when dragging elements (matching `MovableFrames`).
+
 ## [0.5.5] - 2026-11-28
 ### Added
 - **Group Map Elements (`Group Map Elements (Move as 1 Unit)`)**: Added an option in `/omm` Options UI and `/omm group` to link the Map Frame, Title Bar, Clock, Coordinates, and Button Collector together. Dragging any element moves the entire minimap unit together while preserving relative layout offsets.
