@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.8] - 2026-11-28
+### Added
+- **Smart Corner & Center Grid Snapping, Red Snap-Line Highlights & `TOPLEFT` Persistence (`Core.lua`, `ButtonCollector.lua`)**:
+  - Updated `OneMiniMap:SnapFrameToGrid(frame)` to evaluate all 4 corners and the Center of the dragged frame against Blizzard's center-anchored grid, snapping whichever edge/center is nearest.
+  - Always converts and saves frame locations as `TOPLEFT` coordinates (`point = "TOPLEFT"`, `relPoint = "TOPLEFT"`) with 2-decimal precision across `mapFrame`, `titleFrame`, `clockFrame`, `coordFrame`, `ButtonCollector`, and group ungrouping (`ReleaseToUIParent`).
+  - Added `OneMiniMap:StartSnapDragTracking(frame)` and `OneMiniMap:StopSnapDragTracking()` (`OneMiniMapSnapHighlightFrame`) to highlight the target vertical and horizontal grid lines in bright red while dragging.
+
 ## [0.5.7] - 2026-11-28
 ### Fixed
 - **Grid Remaining Visible After Closing Options**: Fixed `OneMiniMapBlizzardOptions` being created on `UIParent` without `:Hide()`, which caused `IsGridContextActive()` to stay true after closing `OneMiniMapOptionsFrame`.

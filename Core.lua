@@ -340,6 +340,7 @@ local function AttachElementDrag(frame, dbKey)
             OneMiniMap.isDraggingAny = true
             OneMiniMap:UpdateGridOverlay()
             self:StartMoving()
+            OneMiniMap:StartSnapDragTracking(self)
         end
     end)
     frame:SetScript("OnDragStop", function(self)
@@ -348,14 +349,9 @@ local function AttachElementDrag(frame, dbKey)
         else
             self:StopMovingOrSizing()
             OneMiniMap.isDraggingAny = false
-            OneMiniMap:SnapFrameToGrid(self, "TOPLEFT")
-            local point, _, relPoint, xOfs, yOfs = self:GetPoint()
-            OneMiniMapDB[dbKey] = {
-                point = point or "TOPRIGHT",
-                relPoint = relPoint or "TOPRIGHT",
-                x = math.floor((xOfs or 0) + 0.5),
-                y = math.floor((yOfs or 0) + 0.5),
-            }
+            OneMiniMap:StopSnapDragTracking()
+            OneMiniMap:SnapFrameToGrid(self)
+            OneMiniMap:SaveFrameTopLeft(self, dbKey)
             OneMiniMap:UpdateGridOverlay()
         end
     end)
@@ -418,13 +414,15 @@ function OneMiniMap:CreateMapFrame()
             OneMiniMap.isDraggingAny = true
             OneMiniMap:UpdateGridOverlay()
             self:StartMoving()
+            OneMiniMap:StartSnapDragTracking(self)
         end
     end)
     frame:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
         self.isMoving = false
         OneMiniMap.isDraggingAny = false
-        OneMiniMap:SnapFrameToGrid(self, "TOPLEFT")
+        OneMiniMap:StopSnapDragTracking()
+        OneMiniMap:SnapFrameToGrid(self)
         OneMiniMap:SaveMapPosition()
         OneMiniMap:UpdateGridOverlay()
     end)
@@ -473,6 +471,7 @@ function OneMiniMap:CreateMapFrame()
             OneMiniMap.isDraggingAny = true
             OneMiniMap:UpdateGridOverlay()
             frame:StartMoving()
+            OneMiniMap:StartSnapDragTracking(frame)
         end
     end)
     Minimap:SetScript("OnDragStop", function(self)
@@ -480,7 +479,8 @@ function OneMiniMap:CreateMapFrame()
             frame:StopMovingOrSizing()
             isDraggingMap = false
             OneMiniMap.isDraggingAny = false
-            OneMiniMap:SnapFrameToGrid(frame, "TOPLEFT")
+            OneMiniMap:StopSnapDragTracking()
+            OneMiniMap:SnapFrameToGrid(frame)
             OneMiniMap:SaveMapPosition()
             OneMiniMap:UpdateGridOverlay()
         end
@@ -495,7 +495,8 @@ function OneMiniMap:CreateMapFrame()
                 frame:StopMovingOrSizing()
                 isDraggingMap = false
                 OneMiniMap.isDraggingAny = false
-                OneMiniMap:SnapFrameToGrid(frame, "TOPLEFT")
+                OneMiniMap:StopSnapDragTracking()
+                OneMiniMap:SnapFrameToGrid(frame)
                 OneMiniMap:SaveMapPosition()
                 OneMiniMap:UpdateGridOverlay()
             else
@@ -1029,32 +1030,172 @@ function OneMiniMap:UpdateGridOverlay()
     end
 end
 
-function OneMiniMap:SnapFrameToGrid(frame, anchorPoint)
-    if not frame or not OneMiniMapDB or not OneMiniMapDB.snapToGrid then return end
-    local step = self:GetGridSpacing()
-    if step < 10 then return end
+local snapHighlightFrame = nil
 
-    local cx, cy = UIParent:GetCenter()
-    if not cx or not cy then return end
+local function ComputeSmartSnapForFrame(frame)
+    if not frame then return nil end
+    local step = OneMiniMap:GetGridSpacing()
+    if step < 10 then return nil end
+
+    local uWidth = UIParent:GetWidth() or (GetScreenWidth and GetScreenWidth()) or 1024
+    local uHeight = UIParent:GetHeight() or (GetScreenHeight and GetScreenHeight()) or 768
+    local uCenterX = uWidth / 2
+    local uCenterY = uHeight / 2
 
     local uScale = UIParent:GetEffectiveScale() or 1
     local fScale = frame:GetEffectiveScale() or 1
     local effRatio = fScale / uScale
     if effRatio <= 0 then effRatio = 1 end
 
-    local point = (anchorPoint == "TOPRIGHT") and "TOPRIGHT" or "TOPLEFT"
-    local rawX = (point == "TOPRIGHT") and frame:GetRight() or frame:GetLeft()
-    local rawY = frame:GetTop()
-    if not rawX or not rawY then return end
+    local left = frame:GetLeft()
+    local top = frame:GetTop()
+    if not left or not top then return nil end
 
-    local uX = rawX * effRatio
-    local uY = rawY * effRatio
+    local leftUI = left * effRatio
+    local topUI = top * effRatio
+    local wUI = (frame:GetWidth() or 0) * effRatio
+    local hUI = (frame:GetHeight() or 0) * effRatio
 
-    local snappedDx = math.floor(((uX - cx) / step) + 0.5) * step
-    local snappedDy = math.floor(((uY - cy) / step) + 0.5) * step
+    -- Test Left, Center-X, and Right edges against vertical grid lines
+    local bestDx = 0
+    local bestGridX = uCenterX
+    local minDistX = math.huge
+    local xOffsets = (wUI > 0) and { 0, wUI / 2, wUI } or { 0 }
+    for _, dx in ipairs(xOffsets) do
+        local px = leftUI + dx
+        local gridX = uCenterX + math.floor(((px - uCenterX) / step) + 0.5) * step
+        local dist = math.abs(px - gridX)
+        if dist < minDistX then
+            minDistX = dist
+            bestDx = dx
+            bestGridX = gridX
+        end
+    end
+
+    -- Test Top, Center-Y, and Bottom edges against horizontal grid lines
+    local bestDy = 0
+    local bestGridY = uCenterY
+    local minDistY = math.huge
+    local yOffsets = (hUI > 0) and { 0, -hUI / 2, -hUI } or { 0 }
+    for _, dy in ipairs(yOffsets) do
+        local py = topUI + dy
+        local gridY = uCenterY + math.floor(((py - uCenterY) / step) + 0.5) * step
+        local dist = math.abs(py - gridY)
+        if dist < minDistY then
+            minDistY = dist
+            bestDy = dy
+            bestGridY = gridY
+        end
+    end
+
+    local shiftX = bestGridX - (leftUI + bestDx)
+    local shiftY = bestGridY - (topUI + bestDy)
+    local lineOffsetX = bestGridX - uCenterX
+    local lineOffsetY = bestGridY - uCenterY
+
+    return shiftX, shiftY, lineOffsetX, lineOffsetY
+end
+
+local function UpdateSnapHighlightForFrame(frame)
+    if not snapHighlightFrame or not frame then return end
+    if not OneMiniMapDB or not OneMiniMapDB.snapToGrid then
+        snapHighlightFrame:Hide()
+        return
+    end
+
+    local _, _, lineOffsetX, lineOffsetY = ComputeSmartSnapForFrame(frame)
+    if lineOffsetX and lineOffsetY then
+        snapHighlightFrame.lineV:ClearAllPoints()
+        snapHighlightFrame.lineV:SetPoint("TOP", snapHighlightFrame, "TOP", lineOffsetX, 0)
+        snapHighlightFrame.lineV:SetPoint("BOTTOM", snapHighlightFrame, "BOTTOM", lineOffsetX, 0)
+
+        snapHighlightFrame.lineH:ClearAllPoints()
+        snapHighlightFrame.lineH:SetPoint("LEFT", snapHighlightFrame, "LEFT", 0, lineOffsetY)
+        snapHighlightFrame.lineH:SetPoint("RIGHT", snapHighlightFrame, "RIGHT", 0, lineOffsetY)
+
+        snapHighlightFrame:Show()
+    else
+        snapHighlightFrame:Hide()
+    end
+end
+
+function OneMiniMap:StartSnapDragTracking(frame)
+    if not OneMiniMapDB or not OneMiniMapDB.snapToGrid then return end
+    if not frame then return end
+
+    if not snapHighlightFrame then
+        snapHighlightFrame = CreateFrame("Frame", "OneMiniMapSnapHighlightFrame", UIParent)
+        snapHighlightFrame:SetAllPoints(UIParent)
+        snapHighlightFrame:SetFrameStrata("BACKGROUND")
+        snapHighlightFrame:SetFrameLevel(2)
+        snapHighlightFrame:EnableMouse(false)
+
+        local lineV = snapHighlightFrame:CreateTexture(nil, "OVERLAY")
+        lineV:SetWidth(2)
+        if lineV.SetColorTexture then
+            lineV:SetColorTexture(1.0, 0.15, 0.15, 0.9)
+        else
+            lineV:SetTexture("Interface\\Buttons\\WHITE8X8")
+            lineV:SetVertexColor(1.0, 0.15, 0.15, 0.9)
+        end
+        snapHighlightFrame.lineV = lineV
+
+        local lineH = snapHighlightFrame:CreateTexture(nil, "OVERLAY")
+        lineH:SetHeight(2)
+        if lineH.SetColorTexture then
+            lineH:SetColorTexture(1.0, 0.15, 0.15, 0.9)
+        else
+            lineH:SetTexture("Interface\\Buttons\\WHITE8X8")
+            lineH:SetVertexColor(1.0, 0.15, 0.15, 0.9)
+        end
+        snapHighlightFrame.lineH = lineH
+    end
+
+    snapHighlightFrame.trackedFrame = frame
+    snapHighlightFrame:SetScript("OnUpdate", function(self)
+        if not self.trackedFrame or not OneMiniMap.isDraggingAny then
+            OneMiniMap:StopSnapDragTracking()
+            return
+        end
+        UpdateSnapHighlightForFrame(self.trackedFrame)
+    end)
+    UpdateSnapHighlightForFrame(frame)
+end
+
+function OneMiniMap:StopSnapDragTracking()
+    if snapHighlightFrame then
+        snapHighlightFrame.trackedFrame = nil
+        snapHighlightFrame:SetScript("OnUpdate", nil)
+        snapHighlightFrame:Hide()
+    end
+end
+
+function OneMiniMap:SnapFrameToGrid(frame)
+    if not frame then return end
+
+    local uScale = UIParent:GetEffectiveScale() or 1
+    local fScale = frame:GetEffectiveScale() or 1
+    local effRatio = fScale / uScale
+    if effRatio <= 0 then effRatio = 1 end
+
+    local fLeft = frame:GetLeft()
+    local fTop = frame:GetTop()
+    local uHeight = UIParent:GetHeight() or (GetScreenHeight and GetScreenHeight()) or 768
+    if not fLeft or not fTop then return end
+
+    local shiftX, shiftY = 0, 0
+    if OneMiniMapDB and OneMiniMapDB.snapToGrid then
+        local sx, sy = ComputeSmartSnapForFrame(frame)
+        if sx and sy then
+            shiftX, shiftY = sx, sy
+        end
+    end
+
+    local finalX = math.floor((fLeft + (shiftX / effRatio)) * 100 + 0.5) / 100
+    local finalY = math.floor(((fTop - (uHeight / effRatio)) + (shiftY / effRatio)) * 100 + 0.5) / 100
 
     frame:ClearAllPoints()
-    frame:SetPoint(point, UIParent, "CENTER", snappedDx / effRatio, snappedDy / effRatio)
+    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", finalX, finalY)
 end
 
 -------------------------------------------------------------------------------
@@ -1065,13 +1206,15 @@ function OneMiniMap:StartGroupMoving()
     self.isDraggingAny = true
     self:UpdateGridOverlay()
     self.mapFrame:StartMoving()
+    self:StartSnapDragTracking(self.mapFrame)
 end
 
 function OneMiniMap:StopGroupMoving()
     if not self.mapFrame then return end
     self.mapFrame:StopMovingOrSizing()
     self.isDraggingAny = false
-    self:SnapFrameToGrid(self.mapFrame, "TOPLEFT")
+    self:StopSnapDragTracking()
+    self:SnapFrameToGrid(self.mapFrame)
     self:SaveMapPosition()
     self:UpdateGridOverlay()
 end
@@ -1111,29 +1254,21 @@ function OneMiniMap:SetGroupElements(enabled)
         end
     end
 
-    local function ReleaseToUIParent(frame, posKey, offsetKey, useRight)
+    local function ReleaseToUIParent(frame, posKey, offsetKey)
         if not frame then return end
         if OneMiniMapDB[offsetKey] then
             local fScale = frame:GetEffectiveScale() or 1
             local ratio = fScale / uScale
+            if ratio <= 0 then ratio = 1 end
+            local fx = frame:GetLeft()
             local fy = frame:GetTop()
-            local fx = useRight and frame:GetRight() or frame:GetLeft()
             if fx and fy then
-                if useRight then
-                    OneMiniMapDB[posKey] = {
-                        point = "TOPRIGHT",
-                        relPoint = "TOPRIGHT",
-                        x = math.floor((fx - (uRight / ratio)) + 0.5),
-                        y = math.floor((fy - (uTop / ratio)) + 0.5),
-                    }
-                else
-                    OneMiniMapDB[posKey] = {
-                        point = "TOPLEFT",
-                        relPoint = "TOPLEFT",
-                        x = math.floor(fx + 0.5),
-                        y = math.floor((fy - (uTop / ratio)) + 0.5),
-                    }
-                end
+                OneMiniMapDB[posKey] = {
+                    point = "TOPLEFT",
+                    relPoint = "TOPLEFT",
+                    x = math.floor(fx * 100 + 0.5) / 100,
+                    y = math.floor((fy - (uTop / ratio)) * 100 + 0.5) / 100,
+                }
             end
         end
     end
@@ -1147,12 +1282,11 @@ function OneMiniMap:SetGroupElements(enabled)
             CaptureGroupOffset(self.ButtonCollector.frame, "buttonCollectorPosition", "collectorGroupOffset", growLeft)
         end
     else
-        ReleaseToUIParent(self.titleFrame, "titlePosition", "titleGroupOffset", false)
-        ReleaseToUIParent(self.clockFrame, "clockPosition", "clockGroupOffset", false)
-        ReleaseToUIParent(self.coordFrame, "coordPosition", "coordGroupOffset", false)
-        local growLeft = (OneMiniMapDB.growLeft ~= false)
+        ReleaseToUIParent(self.titleFrame, "titlePosition", "titleGroupOffset")
+        ReleaseToUIParent(self.clockFrame, "clockPosition", "clockGroupOffset")
+        ReleaseToUIParent(self.coordFrame, "coordPosition", "coordGroupOffset")
         if self.ButtonCollector and self.ButtonCollector.frame then
-            ReleaseToUIParent(self.ButtonCollector.frame, "buttonCollectorPosition", "collectorGroupOffset", growLeft)
+            ReleaseToUIParent(self.ButtonCollector.frame, "buttonCollectorPosition", "collectorGroupOffset")
         end
     end
 
@@ -1160,16 +1294,37 @@ function OneMiniMap:SetGroupElements(enabled)
     self:RestorePositions()
 end
 
-function OneMiniMap:SaveMapPosition()
-    if not self.mapFrame then return end
-    local point, _, relPoint, xOfs, yOfs = self.mapFrame:GetPoint()
+function OneMiniMap:SaveFrameTopLeft(frame, dbKey)
+    if not frame or not dbKey then return end
     OneMiniMapDB = OneMiniMapDB or {}
-    OneMiniMapDB.mapPosition = {
-        point = point or "TOPRIGHT",
-        relPoint = relPoint or "TOPRIGHT",
-        x = math.floor((xOfs or 0) + 0.5),
-        y = math.floor((yOfs or 0) + 0.5),
-    }
+    local fLeft = frame:GetLeft()
+    local fTop = frame:GetTop()
+    local uTop = UIParent:GetTop() or (GetScreenHeight and GetScreenHeight()) or 768
+    local uScale = UIParent:GetEffectiveScale() or 1
+    local fScale = frame:GetEffectiveScale() or 1
+    local effRatio = fScale / uScale
+    if effRatio <= 0 then effRatio = 1 end
+
+    if fLeft and fTop then
+        OneMiniMapDB[dbKey] = {
+            point = "TOPLEFT",
+            relPoint = "TOPLEFT",
+            x = math.floor(fLeft * 100 + 0.5) / 100,
+            y = math.floor((fTop - (uTop / effRatio)) * 100 + 0.5) / 100,
+        }
+    else
+        local point, _, relPoint, xOfs, yOfs = frame:GetPoint()
+        OneMiniMapDB[dbKey] = {
+            point = point or "TOPLEFT",
+            relPoint = relPoint or "TOPLEFT",
+            x = math.floor((xOfs or 0) * 100 + 0.5) / 100,
+            y = math.floor((yOfs or 0) * 100 + 0.5) / 100,
+        }
+    end
+end
+
+function OneMiniMap:SaveMapPosition()
+    self:SaveFrameTopLeft(self.mapFrame, "mapPosition")
 end
 
 function OneMiniMap:RestorePositions()
@@ -1499,8 +1654,14 @@ eventFrame:RegisterEvent("ZONE_CHANGED_INDOORS")
 eventFrame:RegisterEvent("CVAR_UPDATE")
 eventFrame:RegisterEvent("DISPLAY_SIZE_CHANGED")
 eventFrame:RegisterEvent("UI_SCALE_CHANGED")
+eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
 
 eventFrame:SetScript("OnEvent", function(self, event, arg1)
+    if event == "PLAYER_REGEN_DISABLED" then
+        OneMiniMap.isDraggingAny = false
+        OneMiniMap:StopSnapDragTracking()
+        return
+    end
     if event == "ADDON_LOADED" and arg1 == "OneMiniMap" then
         OneMiniMap:Initialize()
     elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then

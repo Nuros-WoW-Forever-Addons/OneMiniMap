@@ -7,7 +7,7 @@
 ## 🎯 Overview & Scope
 
 - **Addon Name**: OneMiniMap
-- **Current Version**: 0.5.7
+- **Current Version**: 0.5.8
 - **Suite**: Part of the **OneSuite** family
 - **GitHub Repository**:
   - Exists: TRUE
@@ -67,6 +67,11 @@ When picking up development on this addon:
 ---
 
 ## ✅ Recent Completed Work (Latest Spins)
+
+### Spin 0.5.8
+- **Smart Corner/Center Grid Snapping, Red Snap-Line Highlights & `TOPLEFT` Persistence**:
+  - Updated `SnapFrameToGrid(frame)` to snap whichever of the 4 corners or Center is nearest to a grid line, and always store `point = "TOPLEFT"`, `relPoint = "TOPLEFT"` with 2-decimal precision across all frames and `ButtonCollector`.
+  - Added `StartSnapDragTracking(frame)` / `StopSnapDragTracking()` (`OneMiniMapSnapHighlightFrame`) to highlight the target vertical and horizontal grid lines in bright red during active drags.
 
 ### Spin 0.5.7
 - **Fixed Grid Staying Visible When Options Closed**: `OneMiniMapBlizzardOptions` was created parented to `UIParent` without calling `:Hide()`, leaving it permanently `IsVisible() == true`. Added `panel:Hide()` on creation and scoped `IsGridContextActive()` strictly to `OneMiniMapOptionsFrame:IsVisible()`.

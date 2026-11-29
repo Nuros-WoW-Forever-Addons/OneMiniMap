@@ -302,6 +302,7 @@ function BC:CreateFrame()
             if OneMiniMap.UpdateGridOverlay then OneMiniMap:UpdateGridOverlay() end
             BC:ShowDragPreview()
             frame:StartMoving()
+            if OneMiniMap.StartSnapDragTracking then OneMiniMap:StartSnapDragTracking(frame) end
         end
     end
     local function StopMoving()
@@ -313,38 +314,16 @@ function BC:CreateFrame()
         end
         frame:StopMovingOrSizing()
         OneMiniMap.isDraggingAny = false
+        if OneMiniMap.StopSnapDragTracking then OneMiniMap:StopSnapDragTracking() end
         if OneMiniMapDB then
-            local growLeft = (OneMiniMapDB.growLeft ~= false)
-            local defPoint = growLeft and "TOPRIGHT" or "TOPLEFT"
             if OneMiniMap.SnapFrameToGrid then
-                OneMiniMap:SnapFrameToGrid(frame, defPoint)
+                OneMiniMap:SnapFrameToGrid(frame)
             end
-            local t = frame:GetTop() or 0
-            local uTop = UIParent:GetTop() or 0
-            local point, relPoint, xOfs, yOfs
-            if growLeft then
-                local r = frame:GetRight() or 0
-                local uRight = UIParent:GetRight() or 0
-                point = "TOPRIGHT"
-                relPoint = "TOPRIGHT"
-                xOfs = r - uRight
-                yOfs = t - uTop
-            else
-                local l = frame:GetLeft() or 0
-                point = "TOPLEFT"
-                relPoint = "TOPLEFT"
-                xOfs = l
-                yOfs = t - uTop
+            if OneMiniMap.SaveFrameTopLeft then
+                OneMiniMap:SaveFrameTopLeft(frame, "buttonCollectorPosition")
+                frame:ClearAllPoints()
+                frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", OneMiniMapDB.buttonCollectorPosition.x, OneMiniMapDB.buttonCollectorPosition.y)
             end
-            OneMiniMapDB.buttonCollectorPosition = {
-                point = point,
-                relPoint = relPoint,
-                x = math.floor(xOfs + 0.5),
-                y = math.floor(yOfs + 0.5),
-            }
-            -- Explicitly anchor to TOPRIGHT / TOPLEFT before collapsing preview
-            frame:ClearAllPoints()
-            frame:SetPoint(point, UIParent, relPoint, OneMiniMapDB.buttonCollectorPosition.x, OneMiniMapDB.buttonCollectorPosition.y)
         end
         BC:HideDragPreview()
         if OneMiniMap.UpdateGridOverlay then OneMiniMap:UpdateGridOverlay() end
